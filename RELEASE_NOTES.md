@@ -12,8 +12,8 @@ normal Linux boot using a crafted USB stick.
   or `/tmp/mnt/usb1`, remounts it `rw,exec`, and runs `fel_mode -r`.
 - `fel_mode`: detects Allwinner SoCs, embeds `devmem.ko` for H6 kernels without
   `/dev/mem`, writes and verifies the FEL magic, and resets via watchdog.
-- Verified end-to-end on THEA1200 with both synthetic and physical
-  unplug/reinsert tests; host sees `1f3a:efe8` and `sunxi-fel version`
+- Verified end-to-end on **THEA1200 firmware v1.0.5** with both synthetic and
+  physical unplug/reinsert tests; host sees `1f3a:efe8` and `sunxi-fel version`
   reports `AWUSBFEX soc=00001728(H6)`.
 
 ## Notes

@@ -3,9 +3,10 @@
 Tools to make a THE1200 (Allwinner H6) enter Allwinner FEL mode from a normal
 Linux boot by unplugging and reinserting a crafted USB stick.
 
-Tested on the THEA1200 with its stock Linux 3.10.65 aarch64 kernel and stock
-BusyBox/manhattan/udev userland. The machine was verified in FEL with
-`sunxi-fel version` reporting `AWUSBFEX soc=00001728(H6)`.
+Tested on **firmware v1.0.5 for THE1200** on the THEA1200, with its stock
+Linux 3.10.65 aarch64 kernel and stock BusyBox/manhattan/udev userland. The
+machine was verified in FEL with `sunxi-fel version` reporting
+`AWUSBFEX soc=00001728(H6)`.
 
 ## Contents
 
