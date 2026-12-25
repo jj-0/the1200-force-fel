@@ -1,0 +1,172 @@
+# THE1200 Force FEL
+
+Tools to make a THE1200 (Allwinner H6) enter Allwinner FEL mode from a normal
+Linux boot by unplugging and reinserting a crafted USB stick.
+
+Tested on the THEA1200 with its stock Linux 3.10.65 aarch64 kernel and stock
+BusyBox/manhattan/udev userland. The machine was verified in FEL with
+`sunxi-fel version` reporting `AWUSBFEX soc=00001728(H6)`.
+
+## Contents
+
+- `build_usb_exploit.py` - patches an existing FAT32 USB stick with an
+  ISW/udev `REMOVE_CMD` payload. It changes only the second-to-last 512-byte
+  sector of the whole disk; the partition table and FAT filesystem are left
+  intact.
+- `fel_mode.c` - small ARM Linux helper that detects the Allwinner SoC, writes
+  the FEL magic (`0x5AA5A55A`) to the EFEX flag register, verifies the
+  readback, and triggers a watchdog reset.
+- `devmem_ko.h` - embedded AArch64 `devmem.ko` used by `fel_mode` on H6 when
+  `/dev/mem` is not available.
+- `devmem_mod/` - source and Makefile for the embedded `devmem.ko` module.
+- `RELEASE_NOTES.md` - release history.
+- `dist/` - local release archives and prebuilt binaries (gitignored).
+
+## How it works
+
+1. `libblkid`'s `isw_raid_member` prober builds `VERSION` from an
+   unterminated ISW signature in the disk's second-to-last 512-byte sector.
+2. The crafted value begins with a newline and `E:REMOVE_CMD=...`, so eudev
+   stores an additional `REMOVE_CMD` property in its udev database.
+3. On whole-disk removal, `/lib/udev/rules.d/50-udev-default.rules` executes
+   `REMOVE_CMD` as root.
+4. In `--wait-fel` mode, that command waits for the stick to be reinserted and
+   auto-mounted by `manhattan` at `/tmp/mnt/usb0` or `/tmp/mnt/usb1`, remounts
+   that mountpoint `rw,exec`, and runs `fel_mode -r` from the stick.
+
+The `--wait-fel` path is the tested path for THEA1200. It handles two relevant
+device quirks: the stock BusyBox has no `setsid` applet, and the stick is
+already mounted read-only/noexec by `manhattan` when reinserted.
+
+## Requirements
+
+- Linux host with `python3`, `lsblk`, and `blockdev`.
+- An existing USB stick with a DOS/MBR partition table and a FAT32 partition
+  labelled `THE1200X` (or another label passed with `--label`).
+  `build_usb_exploit.py` does **not** partition or format a stick.
+- Root privileges for writing the block device.
+- `fel_mode` copied into the root of the FAT32 partition.
+- For verification on the host: `lsusb` and optionally `sunxi-fel`.
+
+## Prepare the USB stick
+
+1. Copy `fel_mode` from the release archive (or build it, below) to the root
+   of the FAT32 partition labelled `THE1200X`.
+2. Unmount all partitions of the stick on the host:
+
+   ```sh
+   lsblk /dev/sdX
+   sudo umount /dev/sdX1
+   ```
+
+   Make sure desktop auto-mount does not remount it while the script runs.
+
+3. Dry-run, then write the payload to the **whole disk** (not a partition):
+
+   ```sh
+   sudo python3 build_usb_exploit.py --dry-run --wait-fel /dev/sdX
+   sudo python3 build_usb_exploit.py --wait-fel /dev/sdX
+   ```
+
+   The script also accepts a partition such as `/dev/sdX1` and resolves its
+   parent whole disk, or an existing image file.
+
+4. Safely eject the stick.
+
+## Trigger FEL on the THEA1200
+
+1. Boot the THEA1200 normally with the crafted stick inserted.
+2. Unplug the stick, then plug it back in.
+3. Wait a few seconds. The stick is auto-mounted by `manhattan`, remounted
+   with `exec`, and `fel_mode -r` resets the SoC into FEL.
+
+Serial console output on success looks like:
+
+```text
+WAITFEL_START
+WAITFEL_DEVICE
+WAITFEL_MOUNT=/tmp/mnt/usb0
+WAITFEL_REMOUNT=0
+Loaded embedded devmem.ko for H6
+Detected SoC ID from device tree: 0x1728
+SoC: H6 (sun50i)
+FEL flag register: 0x07000108
+Writing FEL magic 0x5AA5A55A...
+Read back:     0x5AA5A55A
+Success! FEL magic value written correctly.
+Triggering watchdog reset...
+rtc[2] value = 0x5aa5a55a
+eraly jump fel
+```
+
+On the host:
+
+```sh
+lsusb | grep 1f3a:efe8
+sunxi-fel version
+```
+
+The second command should report `AWUSBFEX soc=00001728(H6)`.
+
+## `build_usb_exploit.py` options
+
+```text
+target       Existing whole disk, partition, or image file
+--label      FAT32 label to wait for (default: THE1200X)
+--wait-fel   Wait for manhattan mount of the stick, remount exec, run fel_mode -r
+--dry-run    Show what would be written; do not write
+--force      Skip mounted/FAT/label safety checks
+--FEL        Direct mode: append SUNXI_EFEX_FLAG write/readback + reboot to REMOVE_CMD
+--soc        SoC register for --FEL: a20, a33, h3, h5, or h6 (default: h6)
+```
+
+Use `--wait-fel` for THEA1200. The older `--FEL` direct mode expects
+`/sbin/devmem` and `/sbin/reboot` to exist already; on the stock THEA1200
+`/dev/mem` is unavailable without loading the module, which is why the tested
+flow uses `fel_mode` and its embedded `devmem.ko`.
+
+Default mode without `--wait-fel`/`--FEL` installs
+`/etc/init.d/S98usbroot.sh` and runs `start.sh` from the labeled stick on
+removal and subsequent boots.
+
+## `fel_mode` usage
+
+Run as root on the target:
+
+```sh
+./fel_mode -c    # detect SoC and load embedded devmem.ko if needed; no reset
+./fel_mode -r    # write FEL magic, verify, trigger watchdog reset
+./fel_mode       # write FEL magic and verify, but do not reset
+./fel_mode -h    # help and supported SoCs
+```
+
+Supported SoCs: A20, A33/R16, H3/H2+, H5, and H6. H6 is the tested target.
+On H6, if `/dev/mem` is absent, `fel_mode` writes its embedded `devmem.ko` to
+`/tmp/.devmem.ko` and loads it via `/sbin/insmod`.
+
+## Building
+
+`fel_mode` is a static 32-bit ARM executable. It was built with Linaro GCC
+4.9.3:
+
+```sh
+arm-linux-gnueabihf-gcc -std=gnu99 -static -Os -s -o fel_mode fel_mode.c
+```
+
+The `devmem_ko.h` header is included in the repository and is required by
+`fel_mode.c`. Rebuilding `devmem.ko` requires the matching THEA1200 kernel
+headers and an AArch64 Linaro GCC 4.9.3 toolchain; see `devmem_mod/`.
+The prebuilt `fel_mode` SHA-256 is
+`8c4d05764b712e1dd11b99f0dcf242e8f8d8cc0c82011fbc6502d0714db6aef7`.
+
+## Release
+
+Local release `v1.0.0` is tagged in this repository. Prebuilt binaries and
+source archives are in `dist/`:
+
+- `fel_mode` (static ARM32)
+- `devmem.ko` (AArch64, H6 stock 3.10.65 kernel)
+- source tarball and zip plus `SHA256SUMS`
+
+There is no remote configured; this is a local git repository and local
+release.

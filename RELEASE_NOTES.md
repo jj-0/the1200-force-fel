@@ -1,0 +1,28 @@
+# Release v1.0.0
+
+Initial local release: force the THEA1200 (Allwinner H6) into FEL mode from a
+normal Linux boot using a crafted USB stick.
+
+## Highlights
+
+- `build_usb_exploit.py --wait-fel`: writes the ISW/udev `REMOVE_CMD` payload
+  to the second-to-last 512-byte sector of an existing FAT32 stick without
+  modifying the partition table or filesystem.
+- Waits for `manhattan` to auto-mount the reinserted stick at `/tmp/mnt/usb0`
+  or `/tmp/mnt/usb1`, remounts it `rw,exec`, and runs `fel_mode -r`.
+- `fel_mode`: detects Allwinner SoCs, embeds `devmem.ko` for H6 kernels without
+  `/dev/mem`, writes and verifies the FEL magic, and resets via watchdog.
+- Verified end-to-end on THEA1200 with both synthetic and physical
+  unplug/reinsert tests; host sees `1f3a:efe8` and `sunxi-fel version`
+  reports `AWUSBFEX soc=00001728(H6)`.
+
+## Notes
+
+- The `--wait-fel` path is the tested THEA1200 path. The older `--FEL` direct
+  mode requires an existing `/sbin/devmem` and is not needed on stock
+  THEA1200.
+- `fel_mode` is static ARM32 and was built with Linaro GCC 4.9.3.
+- Prebuilt assets in `dist/`:
+  - `fel_mode` (SHA-256 `8c4d05764b712e1dd11b99f0dcf242e8f8d8cc0c82011fbc6502d0714db6aef7`)
+  - `devmem.ko` (SHA-256 `aadb7ea256ead514c21e6e9ee4bb4a5ccf425ddd6dd437105e76f790acae4898`)
+  - source archives and `SHA256SUMS`
