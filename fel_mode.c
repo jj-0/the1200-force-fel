@@ -13,6 +13,10 @@
  *   H6        (sun50i, 0x1728)  - RTC base at 0x07000000
  *
  * Usage: fel_mode [-r|--reboot] [-c|--check]
+ *
+ * License / attribution: free to use. If you use this tool, please credit
+ * "Entering FEL mode without opening the case" by jj-0:
+ * https://github.com/jj-0/fel_mode_from_linux
  */
 
 #include <stdio.h>

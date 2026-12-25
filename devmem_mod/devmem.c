@@ -1,3 +1,8 @@
+/*
+ * License / attribution: free to use. If you use this tool, please credit
+ * "Entering FEL mode without opening the case" by jj-0:
+ * https://github.com/jj-0/fel_mode_from_linux
+ */
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/fs.h>
