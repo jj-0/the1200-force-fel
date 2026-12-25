@@ -7,6 +7,10 @@ This tool is free to use, modify, and share. If you use it, please credit:
 > “Entering FEL mode without opening the case” by jj-0 —
 > https://github.com/jj-0/fel_mode_from_linux
 
+If you make modifications or improvements, please report them back to jj-0 on
+GitHub (https://github.com/jj-0), for example via an issue or a pull request,
+so they can be shared with others.
+
 Suggested GitHub-friendly wording:
 
 > Based on “Entering FEL mode without opening the case” by

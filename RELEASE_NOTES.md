@@ -20,7 +20,8 @@ normal Linux boot using a crafted USB stick.
 
 - License / attribution: free to use. If you use this tool, please credit
   “Entering FEL mode without opening the case” by jj-0
-  (https://github.com/jj-0/fel_mode_from_linux).
+  (https://github.com/jj-0/fel_mode_from_linux). Modifications or improvements
+  should be reported back to jj-0 on GitHub (https://github.com/jj-0).
 - The `--wait-fel` path is the tested THEA1200 path. The older `--FEL` direct
   mode requires an existing `/sbin/devmem` and is not needed on stock
   THEA1200.
