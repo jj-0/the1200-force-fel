@@ -1,5 +1,17 @@
 # THE1200 Force FEL
 
+## License and attribution
+
+This tool is free to use, modify, and share. If you use it, please credit:
+
+> “Entering FEL mode without opening the case” by jj-0 —
+> https://github.com/jj-0/fel_mode_from_linux
+
+Suggested GitHub-friendly wording:
+
+> Based on “Entering FEL mode without opening the case” by
+> [@jj-0](https://github.com/jj-0) — https://github.com/jj-0/fel_mode_from_linux
+
 Tools to make a THE1200 (Allwinner H6) enter Allwinner FEL mode from a normal
 Linux boot by unplugging and reinserting a crafted USB stick.
 
@@ -159,18 +171,6 @@ The `devmem_ko.h` header is included in the repository and is required by
 headers and an AArch64 Linaro GCC 4.9.3 toolchain; see `devmem_mod/`.
 The prebuilt `fel_mode` SHA-256 is
 `8c4d05764b712e1dd11b99f0dcf242e8f8d8cc0c82011fbc6502d0714db6aef7`.
-
-## License and attribution
-
-This tool is free to use, modify, and share. If you use it, please credit:
-
-> “Entering FEL mode without opening the case” by jj-0 —
-> https://github.com/jj-0/fel_mode_from_linux
-
-Suggested GitHub-friendly wording:
-
-> Based on “Entering FEL mode without opening the case” by
-> [@jj-0](https://github.com/jj-0) — https://github.com/jj-0/fel_mode_from_linux
 
 ## Release
 
