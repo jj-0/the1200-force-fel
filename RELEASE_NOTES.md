@@ -8,9 +8,11 @@ normal Linux boot using a crafted USB stick.
 - `build_usb_exploit.py --wait-fel`: writes the ISW/udev `REMOVE_CMD` payload
   to the second-to-last 512-byte sector of an existing FAT32 stick without
   modifying the partition table or filesystem.
-- Waits for `manhattan` to auto-mount the reinserted stick at `/tmp/mnt/usb0`
-  or `/tmp/mnt/usb1`, then **sources** `start.sh` from the stick. No
-  `mount -o remount,rw,exec` is needed; the stick remains read-only/noexec.
+- Waits for `manhattan` to auto-mount the reinserted stick, resolves the
+  mountpoint by matching `/dev/disk/by-label/<label>` in `/proc/mounts`
+  (instead of assuming `/tmp/mnt/usb0`/`usb1`), then **sources** `start.sh`
+  from the stick. No `mount -o remount,rw,exec` is needed; the stick remains
+  read-only/noexec.
 - `start.sh`: POSIX shell script sourced with `USB_MOUNT` set; copies
   `fel_mode` to `/tmp/fel_mode` using `cp -p` to preserve the execute bit and
   runs `/tmp/fel_mode -r`.

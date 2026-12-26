@@ -50,9 +50,12 @@ machine was verified in FEL with `sunxi-fel version` reporting
 3. On whole-disk removal, `/lib/udev/rules.d/50-udev-default.rules` executes
    `REMOVE_CMD` as root.
 4. In `--wait-fel` mode, that command waits for the stick to be reinserted and
-   auto-mounted by `manhattan` at `/tmp/mnt/usb0` or `/tmp/mnt/usb1`. It sets
-   `USB_MOUNT` to the mountpoint, sources `start.sh` from the stick, and lets
-   `start.sh` copy `fel_mode` to `/tmp/fel_mode` and run `/tmp/fel_mode -r`.
+   auto-mounted by `manhattan`. It resolves the mounted partition by following
+   `/dev/disk/by-label/<label>` and matching that device in `/proc/mounts`, so
+   it does not depend on `/tmp/mnt/usb0` or `/tmp/mnt/usb1` and works with
+   multiple partitions. It sets `USB_MOUNT` to the mountpoint, sources
+   `start.sh` from the stick, and lets `start.sh` copy `fel_mode` to
+   `/tmp/fel_mode` and run `/tmp/fel_mode -r`.
 
 The `--wait-fel` path is the THEA1200 path. It handles two relevant device
 quirks: the stock BusyBox has no `setsid` applet, and the stick is already
@@ -74,7 +77,9 @@ therefore the preferred method.
 - Linux host with `python3`, `lsblk`, and `blockdev`.
 - An existing USB stick with a DOS/MBR partition table and a FAT32 partition
   labelled `THE1200X` (or another label passed with `--label`).
-  `build_usb_exploit.py` does **not** partition or format a stick.
+  `build_usb_exploit.py` does **not** partition or format a stick. Multiple
+  partitions are supported; ensure the label is unique and the last two
+  whole-disk sectors are not part of any partition.
 - Root privileges for writing the block device.
 - `start.sh` and `fel_mode` copied into the root of the FAT32 partition.
 - For verification on the host: `lsusb` and optionally `sunxi-fel`.
@@ -145,7 +150,7 @@ The second command should report `AWUSBFEX soc=00001728(H6)`.
 ```text
 target       Existing whole disk, partition, or image file
 --label      FAT32 label to wait for (default: THE1200X)
---wait-fel   Wait for manhattan mount, source start.sh, copy/run fel_mode -r via /tmp
+--wait-fel   Resolve the labeled mount from /proc/mounts, source start.sh, copy/run fel_mode -r via /tmp
 --dry-run    Show what would be written; do not write
 --force      Skip mounted/FAT/label safety checks
 --FEL        Direct mode: append SUNXI_EFEX_FLAG write/readback + reboot to REMOVE_CMD
