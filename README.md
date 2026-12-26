@@ -24,6 +24,25 @@ Linux 3.10.65 aarch64 kernel and stock BusyBox/manhattan/udev userland. The
 machine was verified in FEL with `sunxi-fel version` reporting
 `AWUSBFEX soc=00001728(H6)`.
 
+## Important warnings
+
+- **Keep the last two disk sectors unused.** The ISW signature is written to
+  the second-to-last 512-byte sector of the whole disk. Leave the final two
+  sectors outside every partition, and preferably leave a larger gap (for
+  example 1 MiB) at the end of the stick. Do not let any partition extend to
+  the end of the disk; otherwise writing the payload can overwrite filesystem
+  data or metadata. Use MBR/DOS rather than GPT, since GPT stores backup
+  metadata in those final sectors.
+- **Treat the stick as a live root exploit.** If this stick is inserted and
+  removed on another device whose udev/libblkid stack has the same
+  vulnerability, that device will also execute `REMOVE_CMD` as root and,
+  once the `THE1200X` partition is mounted, source and run `start.sh`. This can
+  have unintended consequences, including arbitrary root commands, system
+  changes, or an unexpected reboot/FEL on that device. Only use it on hardware
+  you own or are authorized to test. Before using the stick as ordinary
+  storage elsewhere, restore or zero the ISW sector so the payload is no
+  longer present.
+
 ## Contents
 
 - `build_usb_exploit.py` - patches an existing FAT32 USB stick with an
