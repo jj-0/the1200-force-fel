@@ -1,7 +1,20 @@
-# Release v1.0.0
+# Release v1.1.0
 
-Initial local release: force the THEA1200 (Allwinner H6) into FEL mode from a
-normal Linux boot using a crafted USB stick.
+Force the THEA1200 (Allwinner H6) into FEL mode from a normal Linux boot using
+a crafted USB stick.
+
+## Changes in v1.1.0
+
+- `build_usb_exploit.py` now defaults to wait-fel; the old
+  `/etc/init.d` install/hook path was removed. Customization belongs in
+  `start.sh` on the stick.
+- The waiter resolves the mountpoint by filesystem label via `/proc/mounts`
+  rather than assuming `/tmp/mnt/usb0` or `/tmp/mnt/usb1`, supporting multiple
+  partitions.
+- Fixed udev argv quoting in the generated `REMOVE_CMD`.
+- Added warnings about keeping the last two sectors unused and about the
+  stick acting as a live root exploit on other vulnerable devices.
+- Added a tip for per-port switched USB hubs as a convenient trigger.
 
 ## Highlights
 

@@ -262,7 +262,7 @@ The prebuilt `fel_mode` SHA-256 is
 
 ## Release
 
-Release `v1.0.0` is published at
+Release `v1.1.0` is published at
 https://github.com/jj-0/the1200-force-fel and tagged in this repository.
 Prebuilt binaries and source archives are in `dist/` and attached to the
 GitHub release:
