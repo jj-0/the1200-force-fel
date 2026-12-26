@@ -7,17 +7,18 @@ normal Linux boot using a crafted USB stick.
 
 - `build_usb_exploit.py`: default wait-fel mode writes the ISW/udev
   `REMOVE_CMD` payload to the second-to-last 512-byte sector of an existing
-  FAT32 stick without modifying the partition table or filesystem. No
-  `/etc/init.d/S98usbroot.sh` init script is installed; custom actions belong
-  in `start.sh`.
+  FAT32 stick without modifying the partition table or filesystem. No `/etc`
+  files or init scripts are installed or modified.
 - Waits for `manhattan` to auto-mount the reinserted stick, resolves the
   mountpoint by matching `/dev/disk/by-label/<label>` in `/proc/mounts`
   (instead of assuming `/tmp/mnt/usb0`/`usb1`), then **sources** `start.sh`
   from the stick. No `mount -o remount,rw,exec` is needed; the stick remains
   read-only/noexec.
-- `start.sh`: POSIX shell script sourced with `USB_MOUNT` set; copies
-  `fel_mode` to `/tmp/fel_mode` using `cp -p` to preserve the execute bit and
-  runs `/tmp/fel_mode -r`.
+- `start.sh`: user-editable POSIX shell script sourced as root with
+  `USB_MOUNT` set to the stick's mountpoint. Edit it to do whatever you want;
+  no stick re-patching is needed. The default copies `fel_mode` to
+  `/tmp/fel_mode` using `cp -p` to preserve the execute bit and runs
+  `/tmp/fel_mode -r`.
 - `fel_mode`: detects Allwinner SoCs, embeds `devmem.ko` for H6 kernels without
   `/dev/mem`, writes and verifies the FEL magic, and resets via watchdog.
 - Verified end-to-end on **THEA1200 firmware v1.0.5**, including physical

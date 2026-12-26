@@ -30,8 +30,9 @@ machine was verified in FEL with `sunxi-fel version` reporting
   ISW/udev `REMOVE_CMD` payload. It changes only the second-to-last 512-byte
   sector of the whole disk; the partition table and FAT filesystem are left
   intact.
-- `start.sh` - script placed on the USB stick. The `--wait-fel` waiter sources
-  it; it copies `fel_mode` to `/tmp` and runs it.
+- `start.sh` - user-editable script placed on the USB stick. The waiter
+  sources it as root with `USB_MOUNT` set to the stick's mountpoint; edit it
+  to do whatever you want. The default copies `fel_mode` to `/tmp` and runs it.
 - `fel_mode.c` - small ARM Linux helper that detects the Allwinner SoC, writes
   the FEL magic (`0x5AA5A55A`) to the EFEX flag register, verifies the
   readback, and triggers a watchdog reset.
@@ -40,6 +41,20 @@ machine was verified in FEL with `sunxi-fel version` reporting
 - `devmem_mod/` - source and Makefile for the embedded `devmem.ko` module.
 - `RELEASE_NOTES.md` - release history.
 - `dist/` - local release archives and prebuilt binaries (gitignored).
+
+## Customize `start.sh`
+
+`start.sh` is the customization point. When the stick is reinserted, the
+wait-fel waiter sources it as root with `USB_MOUNT` set to the mounted
+partition. Edit `start.sh` on the stick to do whatever you want — run
+arbitrary commands, copy or execute other tools, or replace the default
+`fel_mode` action completely. Changing `start.sh` does **not** require
+re-patching the stick with `build_usb_exploit.py`.
+
+The supplied default `start.sh` copies `fel_mode` to `/tmp/fel_mode` and runs
+`/tmp/fel_mode -r`; keep, modify, or remove that as needed. Use LF line endings
+and POSIX `/bin/sh` syntax because the script is sourced from a `ro,noexec`
+mount.
 
 ## How it works
 
@@ -61,7 +76,8 @@ machine was verified in FEL with `sunxi-fel version` reporting
 Wait-fel is the default mode for THEA1200. It handles two relevant device
 quirks: the stock BusyBox has no `setsid` applet, and the stick is already
 mounted read-only/noexec by `manhattan` when reinserted. No `/etc` files or
-init scripts are modified; any custom actions belong in `start.sh`.
+init scripts are modified; all custom actions are managed by editing
+`start.sh` on the stick.
 
 ### Why source `start.sh` instead of executing it?
 
@@ -164,13 +180,15 @@ Wait-fel is the default mode. The older `--FEL` direct mode expects
 `/dev/mem` is unavailable without loading the module, which is why the tested
 flow uses `start.sh`, `fel_mode`, and its embedded `devmem.ko`.
 
-No init script such as `/etc/init.d/S98usbroot.sh` is installed. Custom
-actions are managed through `start.sh` on the stick.
+No `/etc` files or init scripts are installed or modified. Edit `start.sh`
+on the stick to do whatever you want; this requires no changes to
+`build_usb_exploit.py` and no re-patching.
 
 ## `start.sh`
 
-`start.sh` lives in the root of the FAT32 partition next to `fel_mode`. The
-wait-fel waiter runs:
+`start.sh` lives in the root of the FAT32 partition next to `fel_mode`.
+Edit this file freely to customize what happens after reinsertion; the
+default FEL logic is only a starting point. The wait-fel waiter runs:
 
 ```sh
 USB_MOUNT=<manhattan mountpoint>; . "$USB_MOUNT/start.sh"

@@ -5,12 +5,16 @@
 # Modifications or improvements should be reported back to jj-0 on GitHub:
 # https://github.com/jj-0
 #
-# start.sh - run by the THE1200 --wait-fel waiter from the USB stick.
-#
-# The waiter sources this script from the stick mounted ro,noexec:
+# start.sh - user-editable script run as root when the THE1200X stick is
+# reinserted. The wait-fel waiter sources it with USB_MOUNT set to the
+# stick's mountpoint:
 #   USB_MOUNT=/tmp/mnt/usb0; . "$USB_MOUNT/start.sh"
-# Sourcing only needs read access, so no rw,exec remount is required.
-# fel_mode is copied to /tmp (writable and executable) and run from there.
+#
+# Modify this script to do whatever you want. You do not need to re-patch
+# the stick or change build_usb_exploit.py after editing it. Keep POSIX
+# /bin/sh syntax and LF line endings; sourcing works on a ro,noexec mount.
+#
+# Default action: copy fel_mode to /tmp (writable and executable) and run it.
 
 M="${USB_MOUNT:-}"
 if [ -z "$M" ]; then
