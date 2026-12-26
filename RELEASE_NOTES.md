@@ -40,6 +40,9 @@ normal Linux boot using a crafted USB stick.
     `REMOVE_CMD` rule can execute `REMOVE_CMD` and then `start.sh` as root
     there. Use only on authorized hardware and restore/zero the ISW sector
     before using the stick as ordinary storage elsewhere.
+- Tip: with a customised `start.sh`, a USB hub with individual per-port on/off
+  switches is an easy trigger: switch the stick's port on, off, and on again
+  to simulate unplug/reinsert without physically removing the stick.
 - License / attribution: free to use. If you use this tool, please credit
   “Entering FEL mode without opening the case” by jj-0
   (https://github.com/jj-0/fel_mode_from_linux). Modifications or improvements

@@ -15,6 +15,10 @@
 # /bin/sh syntax and LF line endings; sourcing works on a ro,noexec mount.
 #
 # Default action: copy fel_mode to /tmp (writable and executable) and run it.
+#
+# Tip: with a USB hub that has individual per-port on/off switches, trigger
+# this script without physically unplugging the stick by switching its port
+# on, off, and on again.
 
 M="${USB_MOUNT:-}"
 if [ -z "$M" ]; then

@@ -75,6 +75,15 @@ The supplied default `start.sh` copies `fel_mode` to `/tmp/fel_mode` and runs
 and POSIX `/bin/sh` syntax because the script is sourced from a `ro,noexec`
 mount.
 
+### Tip: switched USB hub
+
+If you use a customised `start.sh`, an easy way to trigger it repeatedly is to
+connect a USB hub with individual on/off switches per port and put the stick
+in one of those switched ports. Activating the payload is then as simple as
+switching that port on, off, and on again — simulating the unplug/reinsert
+cycle without physically handling the stick. Use a hub whose switch actually
+cuts power and data to the port.
+
 ## How it works
 
 1. `libblkid`'s `isw_raid_member` prober builds `VERSION` from an
