@@ -5,9 +5,11 @@ normal Linux boot using a crafted USB stick.
 
 ## Highlights
 
-- `build_usb_exploit.py --wait-fel`: writes the ISW/udev `REMOVE_CMD` payload
-  to the second-to-last 512-byte sector of an existing FAT32 stick without
-  modifying the partition table or filesystem.
+- `build_usb_exploit.py`: default wait-fel mode writes the ISW/udev
+  `REMOVE_CMD` payload to the second-to-last 512-byte sector of an existing
+  FAT32 stick without modifying the partition table or filesystem. No
+  `/etc/init.d/S98usbroot.sh` init script is installed; custom actions belong
+  in `start.sh`.
 - Waits for `manhattan` to auto-mount the reinserted stick, resolves the
   mountpoint by matching `/dev/disk/by-label/<label>` in `/proc/mounts`
   (instead of assuming `/tmp/mnt/usb0`/`usb1`), then **sources** `start.sh`
@@ -31,7 +33,7 @@ normal Linux boot using a crafted USB stick.
   “Entering FEL mode without opening the case” by jj-0
   (https://github.com/jj-0/fel_mode_from_linux). Modifications or improvements
   should be reported back to jj-0 on GitHub (https://github.com/jj-0).
-- The `--wait-fel` path is the tested THEA1200 path. The older `--FEL` direct
+- Wait-fel is the default and tested THEA1200 mode. The older `--FEL` direct
   mode requires an existing `/sbin/devmem` and is not needed on stock
   THEA1200.
 - `fel_mode` is static ARM32 and was built with Linaro GCC 4.9.3.

@@ -49,8 +49,8 @@ machine was verified in FEL with `sunxi-fel version` reporting
    stores an additional `REMOVE_CMD` property in its udev database.
 3. On whole-disk removal, `/lib/udev/rules.d/50-udev-default.rules` executes
    `REMOVE_CMD` as root.
-4. In `--wait-fel` mode, that command waits for the stick to be reinserted and
-   auto-mounted by `manhattan`. It resolves the mounted partition by following
+4. In the default wait-fel mode, that command waits for the stick to be
+   reinserted and auto-mounted by `manhattan`. It resolves the mounted partition by following
    `/dev/disk/by-label/<label>` and matching that device in `/proc/mounts`, so
    it does not depend on `/tmp/mnt/usb0` or `/tmp/mnt/usb1` and works with
    multiple partitions. It sets    `USB_MOUNT` to the mountpoint, sources
@@ -58,9 +58,10 @@ machine was verified in FEL with `sunxi-fel version` reporting
    `/tmp/fel_mode` and run `/tmp/fel_mode -r`. The generated inner command
    avoids double quotes because udev's argv parser is not shell-quote aware.
 
-The `--wait-fel` path is the THEA1200 path. It handles two relevant device
+Wait-fel is the default mode for THEA1200. It handles two relevant device
 quirks: the stock BusyBox has no `setsid` applet, and the stick is already
-mounted read-only/noexec by `manhattan` when reinserted.
+mounted read-only/noexec by `manhattan` when reinserted. No `/etc` files or
+init scripts are modified; any custom actions belong in `start.sh`.
 
 ### Why source `start.sh` instead of executing it?
 
@@ -101,8 +102,8 @@ therefore the preferred method.
 3. Dry-run, then write the payload to the **whole disk** (not a partition):
 
    ```sh
-   sudo python3 build_usb_exploit.py --dry-run --wait-fel /dev/sdX
-   sudo python3 build_usb_exploit.py --wait-fel /dev/sdX
+   sudo python3 build_usb_exploit.py --dry-run /dev/sdX
+   sudo python3 build_usb_exploit.py /dev/sdX
    ```
 
    The script also accepts a partition such as `/dev/sdX1` and resolves its
@@ -150,22 +151,21 @@ The second command should report `AWUSBFEX soc=00001728(H6)`.
 
 ```text
 target       Existing whole disk, partition, or image file
---label      FAT32 label to wait for (default: THE1200X)
---wait-fel   Resolve the labeled mount from /proc/mounts, source start.sh, copy/run fel_mode -r via /tmp
+--label      Filesystem label to wait for (default: THE1200X)
+--wait-fel   Explicit wait-fel mode (default; kept for compatibility)
 --dry-run    Show what would be written; do not write
 --force      Skip mounted/FAT/label safety checks
---FEL        Direct mode: append SUNXI_EFEX_FLAG write/readback + reboot to REMOVE_CMD
+--FEL        Legacy direct mode: write/read SUNXI_EFEX_FLAG + reboot to REMOVE_CMD
 --soc        SoC register for --FEL: a20, a33, h3, h5, or h6 (default: h6)
 ```
 
-Use `--wait-fel` for THEA1200. The older `--FEL` direct mode expects
+Wait-fel is the default mode. The older `--FEL` direct mode expects
 `/sbin/devmem` and `/sbin/reboot` to exist already; on the stock THEA1200
 `/dev/mem` is unavailable without loading the module, which is why the tested
-flow uses `fel_mode` and its embedded `devmem.ko`.
+flow uses `start.sh`, `fel_mode`, and its embedded `devmem.ko`.
 
-Default mode without `--wait-fel`/`--FEL` installs
-`/etc/init.d/S98usbroot.sh` and runs `start.sh` from the labeled stick on
-removal and subsequent boots.
+No init script such as `/etc/init.d/S98usbroot.sh` is installed. Custom
+actions are managed through `start.sh` on the stick.
 
 ## `start.sh`
 
