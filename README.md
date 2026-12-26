@@ -53,9 +53,10 @@ machine was verified in FEL with `sunxi-fel version` reporting
    auto-mounted by `manhattan`. It resolves the mounted partition by following
    `/dev/disk/by-label/<label>` and matching that device in `/proc/mounts`, so
    it does not depend on `/tmp/mnt/usb0` or `/tmp/mnt/usb1` and works with
-   multiple partitions. It sets `USB_MOUNT` to the mountpoint, sources
+   multiple partitions. It sets    `USB_MOUNT` to the mountpoint, sources
    `start.sh` from the stick, and lets `start.sh` copy `fel_mode` to
-   `/tmp/fel_mode` and run `/tmp/fel_mode -r`.
+   `/tmp/fel_mode` and run `/tmp/fel_mode -r`. The generated inner command
+   avoids double quotes because udev's argv parser is not shell-quote aware.
 
 The `--wait-fel` path is the THEA1200 path. It handles two relevant device
 quirks: the stock BusyBox has no `setsid` applet, and the stick is already
