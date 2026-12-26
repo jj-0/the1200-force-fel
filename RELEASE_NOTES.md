@@ -18,12 +18,12 @@ normal Linux boot using a crafted USB stick.
   runs `/tmp/fel_mode -r`.
 - `fel_mode`: detects Allwinner SoCs, embeds `devmem.ko` for H6 kernels without
   `/dev/mem`, writes and verifies the FEL magic, and resets via watchdog.
-- The wait-fel mechanism was verified end-to-end on **THEA1200 firmware
-  v1.0.5** with both synthetic and physical unplug/reinsert tests; host sees
-  `1f3a:efe8` and `sunxi-fel version` reports `AWUSBFEX soc=00001728(H6)`. The
-  start.sh sourcing refinement is validated with the THEA1200 BusyBox shell
-  (`sh -n`) and `cp -p` execute-bit preservation; live end-to-end retest of
-  the refined flow is still pending.
+- Verified end-to-end on **THEA1200 firmware v1.0.5**, including physical
+  unplug/reinsert with the final flow (label-based mount resolution, sourcing
+  `start.sh`, and copying `fel_mode` to `/tmp`); host sees `1f3a:efe8` and
+  `sunxi-fel version` reports `AWUSBFEX soc=00001728(H6)`.
+- Published at https://github.com/jj-0/the1200-force-fel with prebuilt
+  binaries, source archives, and `SHA256SUMS` attached to the release.
 
 ## Notes
 

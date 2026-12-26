@@ -216,17 +216,15 @@ The prebuilt `fel_mode` SHA-256 is
 
 ## Release
 
-Local release `v1.0.0` is tagged in this repository. Prebuilt binaries and
-source archives are in `dist/`:
+Release `v1.0.0` is published at
+https://github.com/jj-0/the1200-force-fel and tagged in this repository.
+Prebuilt binaries and source archives are in `dist/` and attached to the
+GitHub release:
 
 - `start.sh` (POSIX shell script for the USB stick)
 - `fel_mode` (static ARM32)
 - `devmem.ko` (AArch64, H6 stock 3.10.65 kernel)
 - source tarball and zip plus `SHA256SUMS`
 
-The new `start.sh` sourcing flow is validated with the THEA1200 BusyBox shell
-(`sh -n`) and `cp -p` execute-bit preservation; live end-to-end retest after
-rebooting the THEA1200 into normal firmware v1.0.5 mode is pending.
-
-There is no remote configured; this is a local git repository and local
-release.
+The `start.sh` sourcing flow and label-based mountpoint lookup have been
+verified live on THEA1200 firmware v1.0.5.
