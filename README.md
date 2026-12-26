@@ -30,6 +30,8 @@ machine was verified in FEL with `sunxi-fel version` reporting
   ISW/udev `REMOVE_CMD` payload. It changes only the second-to-last 512-byte
   sector of the whole disk; the partition table and FAT filesystem are left
   intact.
+- `start.sh` - script placed on the USB stick. The `--wait-fel` waiter sources
+  it; it copies `fel_mode` to `/tmp` and runs it.
 - `fel_mode.c` - small ARM Linux helper that detects the Allwinner SoC, writes
   the FEL magic (`0x5AA5A55A`) to the EFEX flag register, verifies the
   readback, and triggers a watchdog reset.
@@ -48,12 +50,24 @@ machine was verified in FEL with `sunxi-fel version` reporting
 3. On whole-disk removal, `/lib/udev/rules.d/50-udev-default.rules` executes
    `REMOVE_CMD` as root.
 4. In `--wait-fel` mode, that command waits for the stick to be reinserted and
-   auto-mounted by `manhattan` at `/tmp/mnt/usb0` or `/tmp/mnt/usb1`, remounts
-   that mountpoint `rw,exec`, and runs `fel_mode -r` from the stick.
+   auto-mounted by `manhattan` at `/tmp/mnt/usb0` or `/tmp/mnt/usb1`. It sets
+   `USB_MOUNT` to the mountpoint, sources `start.sh` from the stick, and lets
+   `start.sh` copy `fel_mode` to `/tmp/fel_mode` and run `/tmp/fel_mode -r`.
 
-The `--wait-fel` path is the tested path for THEA1200. It handles two relevant
-device quirks: the stock BusyBox has no `setsid` applet, and the stick is
-already mounted read-only/noexec by `manhattan` when reinserted.
+The `--wait-fel` path is the THEA1200 path. It handles two relevant device
+quirks: the stock BusyBox has no `setsid` applet, and the stick is already
+mounted read-only/noexec by `manhattan` when reinserted.
+
+### Why source `start.sh` instead of executing it?
+
+`manhattan` mounts the reinserted stick read-only and `noexec`. Executing
+`start.sh` directly would require `mount -o remount,rw,exec` first, which
+makes the stick writable again and adds another failure point. Sourcing
+(`. "$M/start.sh"`) only needs read access to the script, so it works on the
+existing `ro,noexec` mount with no remount at all. `start.sh` then copies
+`fel_mode` to `/tmp` (tmpfs, writable and executable) with `cp -p` so the
+execute bit is preserved, and runs `/tmp/fel_mode -r` from there. Sourcing is
+therefore the preferred method.
 
 ## Requirements
 
@@ -62,13 +76,13 @@ already mounted read-only/noexec by `manhattan` when reinserted.
   labelled `THE1200X` (or another label passed with `--label`).
   `build_usb_exploit.py` does **not** partition or format a stick.
 - Root privileges for writing the block device.
-- `fel_mode` copied into the root of the FAT32 partition.
+- `start.sh` and `fel_mode` copied into the root of the FAT32 partition.
 - For verification on the host: `lsusb` and optionally `sunxi-fel`.
 
 ## Prepare the USB stick
 
-1. Copy `fel_mode` from the release archive (or build it, below) to the root
-   of the FAT32 partition labelled `THE1200X`.
+1. Copy `start.sh` and `fel_mode` from the release archive (or build
+   `fel_mode`, below) to the root of the FAT32 partition labelled `THE1200X`.
 2. Unmount all partitions of the stick on the host:
 
    ```sh
@@ -94,8 +108,9 @@ already mounted read-only/noexec by `manhattan` when reinserted.
 
 1. Boot the THEA1200 normally with the crafted stick inserted.
 2. Unplug the stick, then plug it back in.
-3. Wait a few seconds. The stick is auto-mounted by `manhattan`, remounted
-   with `exec`, and `fel_mode -r` resets the SoC into FEL.
+3. Wait a few seconds. The stick is auto-mounted by `manhattan`; the waiter
+   sources `start.sh`, which copies `fel_mode` to `/tmp/fel_mode` and runs it
+   with `-r`. No `exec` remount is needed.
 
 Serial console output on success looks like:
 
@@ -103,7 +118,7 @@ Serial console output on success looks like:
 WAITFEL_START
 WAITFEL_DEVICE
 WAITFEL_MOUNT=/tmp/mnt/usb0
-WAITFEL_REMOUNT=0
+start.sh: running /tmp/fel_mode -r
 Loaded embedded devmem.ko for H6
 Detected SoC ID from device tree: 0x1728
 SoC: H6 (sun50i)
@@ -130,7 +145,7 @@ The second command should report `AWUSBFEX soc=00001728(H6)`.
 ```text
 target       Existing whole disk, partition, or image file
 --label      FAT32 label to wait for (default: THE1200X)
---wait-fel   Wait for manhattan mount of the stick, remount exec, run fel_mode -r
+--wait-fel   Wait for manhattan mount, source start.sh, copy/run fel_mode -r via /tmp
 --dry-run    Show what would be written; do not write
 --force      Skip mounted/FAT/label safety checks
 --FEL        Direct mode: append SUNXI_EFEX_FLAG write/readback + reboot to REMOVE_CMD
@@ -145,6 +160,23 @@ flow uses `fel_mode` and its embedded `devmem.ko`.
 Default mode without `--wait-fel`/`--FEL` installs
 `/etc/init.d/S98usbroot.sh` and runs `start.sh` from the labeled stick on
 removal and subsequent boots.
+
+## `start.sh`
+
+`start.sh` lives in the root of the FAT32 partition next to `fel_mode`. The
+wait-fel waiter runs:
+
+```sh
+USB_MOUNT=<manhattan mountpoint>; . "$USB_MOUNT/start.sh"
+```
+
+Because it is sourced, `start.sh` must be POSIX `/bin/sh` compatible and
+receives the mountpoint in `USB_MOUNT`. It copies `fel_mode` from the stick to
+`/tmp/fel_mode` with `cp -p` (preserving the execute bit) and runs
+`/tmp/fel_mode -r`. When started directly (for example
+`/tmp/mnt/usb0/start.sh`), it derives the directory from `$0`; direct
+execution from the stick still requires the stick to be executable, so the
+wait-fel path uses sourcing.
 
 ## `fel_mode` usage
 
@@ -181,9 +213,14 @@ The prebuilt `fel_mode` SHA-256 is
 Local release `v1.0.0` is tagged in this repository. Prebuilt binaries and
 source archives are in `dist/`:
 
+- `start.sh` (POSIX shell script for the USB stick)
 - `fel_mode` (static ARM32)
 - `devmem.ko` (AArch64, H6 stock 3.10.65 kernel)
 - source tarball and zip plus `SHA256SUMS`
+
+The new `start.sh` sourcing flow is validated with the THEA1200 BusyBox shell
+(`sh -n`) and `cp -p` execute-bit preservation; live end-to-end retest after
+rebooting the THEA1200 into normal firmware v1.0.5 mode is pending.
 
 There is no remote configured; this is a local git repository and local
 release.

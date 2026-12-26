@@ -9,12 +9,19 @@ normal Linux boot using a crafted USB stick.
   to the second-to-last 512-byte sector of an existing FAT32 stick without
   modifying the partition table or filesystem.
 - Waits for `manhattan` to auto-mount the reinserted stick at `/tmp/mnt/usb0`
-  or `/tmp/mnt/usb1`, remounts it `rw,exec`, and runs `fel_mode -r`.
+  or `/tmp/mnt/usb1`, then **sources** `start.sh` from the stick. No
+  `mount -o remount,rw,exec` is needed; the stick remains read-only/noexec.
+- `start.sh`: POSIX shell script sourced with `USB_MOUNT` set; copies
+  `fel_mode` to `/tmp/fel_mode` using `cp -p` to preserve the execute bit and
+  runs `/tmp/fel_mode -r`.
 - `fel_mode`: detects Allwinner SoCs, embeds `devmem.ko` for H6 kernels without
   `/dev/mem`, writes and verifies the FEL magic, and resets via watchdog.
-- Verified end-to-end on **THEA1200 firmware v1.0.5** with both synthetic and
-  physical unplug/reinsert tests; host sees `1f3a:efe8` and `sunxi-fel version`
-  reports `AWUSBFEX soc=00001728(H6)`.
+- The wait-fel mechanism was verified end-to-end on **THEA1200 firmware
+  v1.0.5** with both synthetic and physical unplug/reinsert tests; host sees
+  `1f3a:efe8` and `sunxi-fel version` reports `AWUSBFEX soc=00001728(H6)`. The
+  start.sh sourcing refinement is validated with the THEA1200 BusyBox shell
+  (`sh -n`) and `cp -p` execute-bit preservation; live end-to-end retest of
+  the refined flow is still pending.
 
 ## Notes
 
