@@ -300,11 +300,12 @@ The prebuilt `fel_mode` SHA-256 is
 
 ## Release
 
-Release `v1.1.0` is published at
+Release `v1.2.0` is published at
 https://github.com/jj-0/the1200-force-fel and tagged in this repository.
 Prebuilt binaries and source archives are in `dist/` and attached to the
 GitHub release:
 
+- `setup_usb_stick.py` (whole-disk stick setup tool)
 - `start.sh` (POSIX shell script for the USB stick)
 - `fel_mode` (static ARM32)
 - `devmem.ko` (AArch64, H6 stock 3.10.65 kernel)

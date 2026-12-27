@@ -1,14 +1,15 @@
-# Release v1.1.0
+# Release v1.2.0
 
 Force the THEA1200 (Allwinner H6) into FEL mode from a normal Linux boot using
 a crafted USB stick.
 
-## Unreleased
+## Changes in v1.2.0
 
 - Added `setup_usb_stick.py`: a destructive whole-disk helper that creates a
   DOS/MBR partition table with a single FAT32 partition, leaves 1 MiB free at
   the start and end, copies `start.sh` and `fel_mode`, and writes the
-  wait-fel ISW/REMOVE_CMD payload to the second-to-last sector.
+  wait-fel ISW/REMOVE_CMD payload to the second-to-last sector. Verified on a
+  128 MiB loop device (partition layout, payload, and copied files).
 
 ## Changes in v1.1.0
 
@@ -25,6 +26,9 @@ a crafted USB stick.
 
 ## Highlights
 
+- `setup_usb_stick.py`: creates a ready-to-use single-partition FAT32 stick
+  with 1 MiB end gaps, `start.sh` + `fel_mode`, and the wait-fel payload,
+  without needing to prepare an existing partition first.
 - `build_usb_exploit.py`: default wait-fel mode writes the ISW/udev
   `REMOVE_CMD` payload to the second-to-last 512-byte sector of an existing
   FAT32 stick without modifying the partition table or filesystem. No `/etc`
