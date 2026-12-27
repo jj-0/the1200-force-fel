@@ -52,6 +52,9 @@ machine was verified in FEL with `sunxi-fel version` reporting
 - `start.sh` - user-editable script placed on the USB stick. The waiter
   sources it as root with `USB_MOUNT` set to the stick's mountpoint; edit it
   to do whatever you want. The default copies `fel_mode` to `/tmp` and runs it.
+- `setup_usb_stick.py` - destructive helper that sets up a whole USB stick
+  from scratch: one FAT32 partition, `start.sh` and `fel_mode` copied into it,
+  and the wait-fel ISW payload written at the end of the disk.
 - `fel_mode.c` - small ARM Linux helper that detects the Allwinner SoC, writes
   the FEL magic (`0x5AA5A55A`) to the EFEX flag register, verifies the
   readback, and triggers a watchdog reset.
@@ -129,6 +132,41 @@ therefore the preferred method.
 - Root privileges for writing the block device.
 - `start.sh` and `fel_mode` copied into the root of the FAT32 partition.
 - For verification on the host: `lsusb` and optionally `sunxi-fel`.
+
+## Create a fresh stick with `setup_usb_stick.py`
+
+`setup_usb_stick.py` prepares a whole USB stick in one go. **It erases all
+data on the target device.** It creates a DOS/MBR partition table with one
+FAT32 partition (type 0x0c), leaves a 1 MiB gap at the start and end of the
+disk, copies `start.sh` and `fel_mode` to the partition root, and writes the
+wait-fel ISW payload to the whole disk's second-to-last 512-byte sector.
+
+```sh
+# Preview only:
+python3 setup_usb_stick.py --dry-run /dev/sdX
+
+# Erase and set up (prompts for confirmation):
+sudo python3 setup_usb_stick.py /dev/sdX
+
+# Non-interactive, with explicit paths:
+sudo python3 setup_usb_stick.py --yes \
+  --fel-mode /path/to/fel_mode \
+  --start-sh /path/to/start.sh \
+  --label THE1200X /dev/sdX
+```
+
+The target must be the **whole disk** (for example `/dev/sdX`), not a
+partition. Mounted partitions on the target are unmounted automatically.
+`fel_mode` is auto-detected next to the script, in `prebuilt/`, or in
+`dist/*/prebuilt/`; `start.sh` is taken from next to the script unless
+`--start-sh` is given. You need host tools `lsblk`, `blockdev`, `sfdisk`,
+`mkfs.vfat`/`mkfs.fat`, `mount`, and `umount`; `wipefs`, `partprobe`, and
+`udevadm` are used when available.
+
+Remember the [Important warnings](#important-warnings): the last two sectors
+must remain unused (the tool leaves 1 MiB free at the end), and the finished
+stick is a live root exploit on any other device with the same vulnerable
+udev/libblkid stack.
 
 ## Prepare the USB stick
 
