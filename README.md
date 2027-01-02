@@ -55,6 +55,9 @@ machine was verified in FEL with `sunxi-fel version` reporting
 - `setup_usb_stick.py` - destructive helper that sets up a whole USB stick
   from scratch: one FAT32 partition, `start.sh` and `fel_mode` copied into it,
   and the wait-fel ISW payload written at the end of the disk.
+- `usb_setup/` - Go source for static whole-disk setup executables for Linux
+  x86_64, ARMv7, AArch64, and Windows x86_64, with `--list`, `--clear`, and
+  embedded `start.sh`/`fel_mode`.
 - `fel_mode.c` - small ARM Linux helper that detects the Allwinner SoC, writes
   the FEL magic (`0x5AA5A55A`) to the EFEX flag register, verifies the
   readback, and triggers a watchdog reset.
@@ -167,6 +170,33 @@ Remember the [Important warnings](#important-warnings): the last two sectors
 must remain unused (the tool leaves 1 MiB free at the end), and the finished
 stick is a live root exploit on any other device with the same vulnerable
 udev/libblkid stack.
+
+## Static setup binaries (Linux/Windows)
+
+Release v1.3.0 also provides standalone Go-built setup binaries:
+
+```text
+the1200-usb-setup-linux-amd64
+the1200-usb-setup-linux-armv7
+the1200-usb-setup-linux-aarch64
+the1200-usb-setup-windows-amd64.exe
+```
+
+They create the MBR table, one FAT32 partition labelled `THE1200X`, copy the
+embedded `start.sh` and `fel_mode`, and write the wait-fel payload at the
+second-to-last whole-disk sector. The partition uses all remaining space after
+the 1 MiB-aligned start except the final two sectors.
+
+```sh
+./the1200-usb-setup-linux-amd64 --list
+sudo ./the1200-usb-setup-linux-amd64 /dev/sdX
+sudo ./the1200-usb-setup-linux-amd64 --clear /dev/sdX
+```
+
+`--list` shows removable USB physical disks and filesystem labels; `--clear`
+zeros only the last two whole-disk sectors, removing the ISW/REMOVE_CMD
+trigger without touching the MBR/FAT/files. See `usb_setup/README.md` for
+Windows usage and build instructions.
 
 ## Prepare the USB stick
 
@@ -296,15 +326,17 @@ The `devmem_ko.h` header is included in the repository and is required by
 `fel_mode.c`. Rebuilding `devmem.ko` requires the matching THEA1200 kernel
 headers and an AArch64 Linaro GCC 4.9.3 toolchain; see `devmem_mod/`.
 The prebuilt `fel_mode` SHA-256 is
-`8c4d05764b712e1dd11b99f0dcf242e8f8d8cc0c82011fbc6502d0714db6aef7`.
+`0bf9ad159ec1ec927e5310957689fe7d2a933c9e25c4420ad7acf3fe138d9175`.
 
 ## Release
 
-Release `v1.2.0` is published at
+Release `v1.3.0` is published at
 https://github.com/jj-0/the1200-force-fel and tagged in this repository.
 Prebuilt binaries and source archives are in `dist/` and attached to the
 GitHub release:
 
+- `the1200-usb-setup-linux-amd64`, `-armv7`, `-aarch64`
+- `the1200-usb-setup-windows-amd64.exe`
 - `setup_usb_stick.py` (whole-disk stick setup tool)
 - `start.sh` (POSIX shell script for the USB stick)
 - `fel_mode` (static ARM32)

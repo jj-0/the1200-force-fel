@@ -1,7 +1,24 @@
-# Release v1.2.0
+# Release v1.3.0
 
 Force the THEA1200 (Allwinner H6) into FEL mode from a normal Linux boot using
 a crafted USB stick.
+
+## Changes in v1.3.0
+
+- Added Go-based static `the1200-usb-setup` tools for Linux x86_64, ARMv7,
+  AArch64, and Windows x86_64.
+- The tools create a new DOS/MBR partition table with one FAT32 partition
+  (type `0x0c`) labelled `THE1200X`, starting at LBA 2048 and using all
+  remaining space except the final two whole-disk sectors.
+- The tools embed `start.sh` and `fel_mode`, copy them into the FAT32 root,
+  and write the wait-fel ISW `REMOVE_CMD` payload at sector `N-2` (sector
+  `N-1` untouched).
+- `--list` lists removable USB physical disks with filesystem labels;
+  `--clear` zeros only the final two sectors to remove the ISW/REMOVE_CMD
+  trigger while leaving MBR/FAT/files intact; `--dry-run` and `--yes` are
+  supported.
+- Windows build locks/dismounts mounted volumes before raw writes and uses
+  sector-aligned FAT updates to avoid `ERROR_INVALID_PARAMETER`.
 
 ## Changes in v1.2.0
 
@@ -76,6 +93,6 @@ a crafted USB stick.
   THEA1200.
 - `fel_mode` is static ARM32 and was built with Linaro GCC 4.9.3.
 - Prebuilt assets in `dist/`:
-  - `fel_mode` (SHA-256 `8c4d05764b712e1dd11b99f0dcf242e8f8d8cc0c82011fbc6502d0714db6aef7`)
+  - `fel_mode` (SHA-256 `0bf9ad159ec1ec927e5310957689fe7d2a933c9e25c4420ad7acf3fe138d9175`)
   - `devmem.ko` (SHA-256 `aadb7ea256ead514c21e6e9ee4bb4a5ccf425ddd6dd437105e76f790acae4898`)
   - source archives and `SHA256SUMS`
