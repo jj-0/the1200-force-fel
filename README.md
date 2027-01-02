@@ -137,44 +137,13 @@ therefore the preferred method.
 - `start.sh` and `fel_mode` copied into the root of the FAT32 partition.
 - For verification on the host: `lsusb` and optionally `sunxi-fel`.
 
-## Create a fresh stick with `setup_usb_stick.py`
+## Create a fresh stick with the ready-made executable
 
-`setup_usb_stick.py` prepares a whole USB stick in one go. **It erases all
-data on the target device.** It creates a DOS/MBR partition table with one
-FAT32 partition (type 0x0c), leaves a 1 MiB gap at the start and end of the
-disk, copies `start.sh` and `fel_mode` to the partition root, and writes the
-wait-fel ISW payload to the whole disk's second-to-last 512-byte sector.
-
-```sh
-# Preview only:
-python3 setup_usb_stick.py --dry-run /dev/sdX
-
-# Erase and set up (prompts for confirmation):
-sudo python3 setup_usb_stick.py /dev/sdX
-
-# Non-interactive, with explicit paths:
-sudo python3 setup_usb_stick.py --yes \
-  --fel-mode /path/to/fel_mode \
-  --start-sh /path/to/start.sh \
-  --label THE1200X /dev/sdX
-```
-
-The target must be the **whole disk** (for example `/dev/sdX`), not a
-partition. Mounted partitions on the target are unmounted automatically.
-`fel_mode` is auto-detected next to the script, in `prebuilt/`, or in
-`dist/*/prebuilt/`; `start.sh` is taken from next to the script unless
-`--start-sh` is given. You need host tools `lsblk`, `blockdev`, `sfdisk`,
-`mkfs.vfat`/`mkfs.fat`, `mount`, and `umount`; `wipefs`, `partprobe`, and
-`udevadm` are used when available.
-
-Remember the [Important warnings](#important-warnings): the last two sectors
-must remain unused (the tool leaves 1 MiB free at the end), and the finished
-stick is a live root exploit on any other device with the same vulnerable
-udev/libblkid stack.
-
-## Static setup binaries (Linux/Windows)
-
-Release v1.3.0 also provides standalone Go-built setup binaries:
+The ready-made static executables are the primary method. They create the MBR
+table, one FAT32 partition labelled `THE1200X`, copy the embedded `start.sh`
+and `fel_mode`, and write the wait-fel ISW payload at the second-to-last
+whole-disk sector. The partition uses all remaining space after the 1 MiB
+aligned start except the final two sectors.
 
 ```text
 the1200-usb-setup-linux-amd64
@@ -183,23 +152,81 @@ the1200-usb-setup-linux-aarch64
 the1200-usb-setup-windows-amd64.exe
 ```
 
-They create the MBR table, one FAT32 partition labelled `THE1200X`, copy the
-embedded `start.sh` and `fel_mode`, and write the wait-fel payload at the
-second-to-last whole-disk sector. The partition uses all remaining space after
-the 1 MiB-aligned start except the final two sectors.
+### Linux example
 
 ```sh
+# List removable USB disks and their labels:
 ./the1200-usb-setup-linux-amd64 --list
+
+# Preview the layout without writing:
+./the1200-usb-setup-linux-amd64 --dry-run /dev/sdX
+
+# Erase and set up (prompts for confirmation):
 sudo ./the1200-usb-setup-linux-amd64 /dev/sdX
+
+# Non-interactive:
+sudo ./the1200-usb-setup-linux-amd64 --yes /dev/sdX
+
+# Later: remove only the ISW/REMOVE_CMD trigger, leaving MBR/FAT/files intact:
 sudo ./the1200-usb-setup-linux-amd64 --clear /dev/sdX
+```
+
+### Windows example
+
+Run an elevated (Administrator) Command Prompt or PowerShell. The tool tries
+to lock and dismount mounted volumes on the target disk first. If that fails,
+close programs using the drive or remove its drive letter/offline it with Disk
+Management, `diskpart`, or `mountvol`.
+
+```bat
+:: List removable USB disks and volume labels:
+the1200-usb-setup-windows-amd64.exe --list
+
+:: Preview the layout without writing:
+the1200-usb-setup-windows-amd64.exe --dry-run \\.\PhysicalDrive2
+
+:: Erase and set up (prompts for confirmation):
+the1200-usb-setup-windows-amd64.exe \\.\PhysicalDrive2
+
+:: Non-interactive:
+the1200-usb-setup-windows-amd64.exe --yes \\.\PhysicalDrive2
+
+:: Later: remove only the ISW/REMOVE_CMD trigger:
+the1200-usb-setup-windows-amd64.exe --clear --yes \\.\PhysicalDrive2
 ```
 
 `--list` shows removable USB physical disks and filesystem labels; `--clear`
 zeros only the last two whole-disk sectors, removing the ISW/REMOVE_CMD
 trigger without touching the MBR/FAT/files. See `usb_setup/README.md` for
-Windows usage and build instructions.
+build instructions.
 
-## Prepare the USB stick
+### Python alternative (`setup_usb_stick.py`)
+
+`setup_usb_stick.py` is the older Python implementation and is kept as a
+fallback. **It also erases all data on the target device.** It creates a
+DOS/MBR partition table with one FAT32 partition (type 0x0c), leaves a 1 MiB
+gap at the start and end, copies `start.sh` and `fel_mode`, and writes the
+wait-fel payload.
+
+```sh
+python3 setup_usb_stick.py --dry-run /dev/sdX
+sudo python3 setup_usb_stick.py /dev/sdX
+sudo python3 setup_usb_stick.py --yes /dev/sdX
+```
+
+It requires the target to be the **whole disk**, plus `lsblk`, `blockdev`,
+`sfdisk`, `mkfs.vfat`/`mkfs.fat`, `mount`, and `umount`; `wipefs`, `partprobe`,
+and `udevadm` are used when available.
+
+Remember the [Important warnings](#important-warnings): the last two sectors
+must remain unused and the finished stick is a live root exploit on any other
+device with the same vulnerable udev/libblkid stack.
+
+## Patch an existing FAT32 stick with `build_usb_exploit.py`
+
+Use this only if you already have a formatted FAT32 stick/image and want to
+patch it without reformatting; for a fresh stick, use the ready-made
+executable above.
 
 1. Copy `start.sh` and `fel_mode` from the release archive (or build
    `fel_mode`, below) to the root of the FAT32 partition labelled `THE1200X`.
