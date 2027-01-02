@@ -17,7 +17,8 @@ Suggested GitHub-friendly wording:
 > [@jj-0](https://github.com/jj-0) — https://github.com/jj-0/fel_mode_from_linux
 
 Tools to make a THE1200 (Allwinner H6) enter Allwinner FEL mode from a normal
-Linux boot by unplugging and reinserting a crafted USB stick.
+running system by inserting, then unplugging and then reinserting a specially
+crafted USB stick.
 
 Tested on **firmware v1.0.5 for THE1200** on the THEA1200, with its stock
 Linux 3.10.65 aarch64 kernel and stock BusyBox/manhattan/udev userland. The
